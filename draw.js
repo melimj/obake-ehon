@@ -24,6 +24,7 @@
   const ctx = canvas.getContext('2d');
   const history = DrawingCore.createHistory();
   const gate = DrawingCore.createPointerGate();
+  const ghost = Motion.create($('ghost'));
 
   let color = COLORS[0][1];
   let size = SIZES[1][1];
@@ -33,25 +34,44 @@
   // ---- 획 그리기 ----
 
   // from번째 점부터 그린다. 점과 점 사이는 부드러운 곡선으로 잇는다.
-  function paint(stroke, from = 0) {
+  function paint(stroke, from = 0, pen = ctx) {
     const p = stroke.points;
     const mid = (i) => ({ x: (p[i - 1].x + p[i].x) / 2, y: (p[i - 1].y + p[i].y) / 2 });
 
-    ctx.globalCompositeOperation = stroke.eraser ? 'destination-out' : 'source-over';
-    ctx.strokeStyle = stroke.color;
-    ctx.lineWidth = stroke.size;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
+    pen.globalCompositeOperation = stroke.eraser ? 'destination-out' : 'source-over';
+    pen.strokeStyle = stroke.color;
+    pen.lineWidth = stroke.size;
+    pen.lineCap = 'round';
+    pen.lineJoin = 'round';
+    pen.beginPath();
     const start = from < 2 ? p[0] : mid(from - 1);
-    ctx.moveTo(start.x, start.y);
+    pen.moveTo(start.x, start.y);
     for (let i = Math.max(from, 2); i < p.length; i++) {
       const m = mid(i);
-      ctx.quadraticCurveTo(p[i - 1].x, p[i - 1].y, m.x, m.y);
+      pen.quadraticCurveTo(p[i - 1].x, p[i - 1].y, m.x, m.y);
     }
     const last = p[p.length - 1];
-    ctx.lineTo(last.x + 0.01, last.y); // 톡 찍기만 해도 점이 남게 한다
-    ctx.stroke();
+    pen.lineTo(last.x + 0.01, last.y); // 톡 찍기만 해도 점이 남게 한다
+    pen.stroke();
+  }
+
+  // 빈 부분을 잘라 낸 그림. 획을 다시 그려서 키우므로 흐려지지 않는다.
+  function cropped() {
+    const LONG_SIDE = 640;
+    const paper = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const box = MotionCore.cropBox(MotionCore.findBounds(paper), 120);
+    const scale = LONG_SIDE / Math.max(box.width, box.height);
+    const picture = document.createElement('canvas');
+    picture.width = Math.round(box.width * scale);
+    picture.height = Math.round(box.height * scale);
+    const pen = picture.getContext('2d');
+    pen.scale(scale, scale);
+    pen.translate(-box.x, -box.y);
+    pen.beginPath();
+    pen.rect(0, 0, canvas.width, canvas.height); // 종이 밖으로 나간 선은 보이지 않게
+    pen.clip();
+    history.strokes().forEach((stroke) => paint(stroke, 0, pen));
+    return { picture, scale };
   }
 
   function redraw() {
@@ -188,12 +208,18 @@
       $('hint').hidden = false;
       return;
     }
-    $('result').src = canvas.toDataURL('image/png'); // 배경이 투명한 그림
+    const { picture, scale } = cropped();
     $('draw-screen').hidden = true;
     $('done-screen').hidden = false;
+    ghost.show(picture, scale);
   });
 
+  for (const button of document.querySelectorAll('[data-play]')) {
+    button.addEventListener('click', () => ghost.play(button.dataset.play));
+  }
+
   $('back').addEventListener('click', () => {
+    ghost.stop();
     $('done-screen').hidden = true;
     $('draw-screen').hidden = false;
   });

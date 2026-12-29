@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>오바케 그림책</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <main id="draw-screen">
@@ -29,11 +29,20 @@
   </main>
 
   <section id="done-screen" hidden>
-    <img id="result" alt="내가 그린 오바케">
-    <button id="back" type="button">계속 그리기</button>
+    <div class="stage">
+      <div id="ghost" class="ghost" role="img" aria-label="내가 그린 오바케"></div>
+    </div>
+    <div class="moves">
+      <button type="button" data-play="sway">둥실둥실</button>
+      <button type="button" data-play="jump">점프</button>
+      <button type="button" data-play="grow">커지기</button>
+      <button id="back" type="button">계속 그리기</button>
+    </div>
   </section>
 
-  <script src="drawing-core.js"></script>
-  <script src="draw.js"></script>
+  <script src="drawing-core.js?v=2"></script>
+  <script src="motion-core.js?v=2"></script>
+  <script src="motion.js?v=2"></script>
+  <script src="draw.js?v=2"></script>
 </body>
 </html>

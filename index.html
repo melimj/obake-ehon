@@ -5,10 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>오바케 그림책</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
-  <main id="draw-screen">
+  <section id="home-screen">
+    <h1>오바케 그림책</h1>
+    <button id="go-draw" class="main" type="button">오바케 그리기</button>
+    <button id="go-library" type="button">도감 보기</button>
+  </section>
+
+  <main id="draw-screen" hidden>
     <div class="tools">
       <div id="colors" role="group" aria-label="색"></div>
       <div id="sizes" role="group" aria-label="굵기"></div>
@@ -22,6 +28,7 @@
     </div>
 
     <div class="actions">
+      <button id="draw-home" type="button">처음으로</button>
       <button id="undo" type="button">되돌리기</button>
       <button id="clear" type="button">모두<br>지우기</button>
       <button id="done" type="button">다 했어!</button>
@@ -61,15 +68,54 @@
       <div id="story-text" aria-live="polite"></div>
       <div id="story-buttons" class="moves"></div>
     </div>
+
+    <button id="done-home" type="button">처음으로</button>
   </section>
 
-  <script src="drawing-core.js?v=4"></script>
-  <script src="motion-core.js?v=4"></script>
-  <script src="motion.js?v=4"></script>
-  <script src="story.js?v=4"></script>
-  <script src="story-core.js?v=4"></script>
-  <script src="voice.js?v=4"></script>
-  <script src="story-play.js?v=4"></script>
-  <script src="draw.js?v=4"></script>
+  <section id="library-screen" hidden>
+    <div class="library-top">
+      <button id="library-home" type="button">처음으로</button>
+      <h1>오바케 도감</h1>
+    </div>
+    <div id="library-note" role="status" hidden>
+      <p id="library-note-text"></p>
+      <button id="library-note-button" class="main" type="button"></button>
+    </div>
+    <div id="cards"></div>
+  </section>
+
+  <section id="obake-screen" hidden>
+    <div class="library-top">
+      <button id="obake-back" type="button">도감으로</button>
+      <h1 id="obake-name"></h1>
+      <button id="obake-remove" type="button">지우기</button>
+    </div>
+    <p id="obake-date"></p>
+    <div class="stage">
+      <div id="obake-ghost" class="ghost" role="img" aria-label="도감 속 오바케"></div>
+    </div>
+    <button id="obake-next" class="main" type="button"></button>
+    <h2 id="reread-title">다시 읽을 이야기를 골라 줘!</h2>
+    <div id="reread"></div>
+  </section>
+
+  <div id="ask" role="alertdialog" aria-labelledby="ask-text" hidden>
+    <div class="ask-box">
+      <p id="ask-text"></p>
+      <div id="ask-buttons" class="moves"></div>
+    </div>
+  </div>
+
+  <script src="drawing-core.js?v=5"></script>
+  <script src="motion-core.js?v=5"></script>
+  <script src="motion.js?v=5"></script>
+  <script src="story.js?v=5"></script>
+  <script src="story-core.js?v=5"></script>
+  <script src="voice.js?v=5"></script>
+  <script src="story-play.js?v=5"></script>
+  <script src="library-core.js?v=5"></script>
+  <script src="library-store.js?v=5"></script>
+  <script src="library.js?v=5"></script>
+  <script src="draw.js?v=5"></script>
 </body>
 </html>

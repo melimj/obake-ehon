@@ -25,12 +25,19 @@
   const history = DrawingCore.createHistory();
   const gate = DrawingCore.createPointerGate();
   const ghost = Motion.create($('ghost'));
-  const book = StoryPlay.create({ ghost, onNewDrawing: startNewDrawing });
+  const book = StoryPlay.create({
+    ghost,
+    onHome: () => library.goHome(),
+    onLibrary: () => library.leaveToList(),
+  });
+  const library = Library.create({ ghost, book, onDraw: openDrawing });
 
   let color = COLORS[0][1];
   let size = SIZES[1][1];
   let eraser = false;
   let current = null; // 지금 그리고 있는 획
+  let obakeId = null; // 이 그림이 도감의 어느 오바케인지. 아직 안 넣었으면 null
+  let finished = false; // 「다 했어!」를 누른 그림인지
 
   // ---- 획 그리기 ----
 
@@ -116,6 +123,7 @@
     current = null;
     redraw();
     updateButtons();
+    keepDraft();
   }
   canvas.addEventListener('pointerup', finish);
   canvas.addEventListener('pointercancel', finish);
@@ -191,12 +199,16 @@
     history.undo();
     redraw();
     updateButtons();
+    keepDraft();
   });
 
+  // 모두 지우고 그리면 새 오바케다. 도감에 있는 오바케를 덮어쓰지 않는다.
   onTap($('clear'), () => {
     history.clear();
+    obakeId = null;
     redraw();
     updateButtons();
+    keepDraft();
   });
 
   // 지우개로 전부 지웠으면 획은 있어도 그림은 비어 있다.
@@ -212,8 +224,8 @@
       return;
     }
     const { picture, scale } = cropped();
-    $('draw-screen').hidden = true;
-    $('done-screen').hidden = false;
+    obakeId = library.addDrawing(obakeId, picture, scale);
+    finished = true;
     book.showMoves();
     ghost.show(picture, scale);
   });
@@ -222,22 +234,43 @@
     button.addEventListener('click', () => ghost.play(button.dataset.play));
   }
 
-  function showDrawing() {
+  // ---- 저장과 이어 그리기 ----
+
+  function keepDraft() {
+    library.saveDraft({ id: obakeId, strokes: history.strokes() });
+  }
+
+  // 첫 화면에서 왔을 때. 그리던 그림은 이어서, 다 한 그림이면 새 종이에서 시작한다.
+  function openDrawing() {
+    if (finished) {
+      history.clear(); // 되돌리기를 누르면 지난 그림이 돌아온다
+      obakeId = null;
+      finished = false;
+      redraw();
+    }
+    $('hint').hidden = !history.isEmpty();
+    updateButtons();
+  }
+
+  $('back').addEventListener('click', () => {
     ghost.stop();
+    finished = false;
     $('done-screen').hidden = true;
     $('draw-screen').hidden = false;
-  }
+    keepDraft();
+  });
 
-  // 되돌리기를 누르면 지난 그림이 돌아온다.
-  function startNewDrawing() {
-    history.clear();
-    redraw();
-    updateButtons();
-    $('hint').hidden = false;
-    showDrawing();
-  }
-
-  $('back').addEventListener('click', showDrawing);
+  onTap($('draw-home'), () => library.goHome());
 
   updateButtons();
+
+  // 앱을 껐다 켰으면 그리던 그림을 되살린다. 읽는 사이에 새로 그렸으면 그대로 둔다.
+  library.loadDraft().then((draft) => {
+    if (!draft?.strokes.length || current || finished || history.canUndo()) return;
+    draft.strokes.forEach((stroke) => history.add(stroke));
+    obakeId = draft.id;
+    redraw();
+    $('hint').hidden = true;
+    updateButtons();
+  });
 })();

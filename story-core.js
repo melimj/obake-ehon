@@ -84,9 +84,9 @@
     return { choose, next, page, path: () => picked.map((c) => c.id) };
   }
 
-  // 다 나올 때까지 같은 것이 나오지 않게 뽑는다.
-  function createPicker(ids, random = Math.random) {
-    let left = [];
+  // 다 나올 때까지 같은 것이 나오지 않게 뽑는다. seen은 전에 이미 나온 것.
+  function createPicker(ids, random = Math.random, seen = []) {
+    let left = ids.filter((id) => !seen.includes(id));
     let last;
     return () => {
       if (!left.length) left = [...ids];

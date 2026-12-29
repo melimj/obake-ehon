@@ -8,16 +8,19 @@
   const $ = (id) => document.getElementById(id);
   const PANELS = ['move-panel', 'name-panel', 'story-panel'];
 
-  function create({ ghost, onNewDrawing }) {
+  // onHome, onLibrary: 이야기 끝의 버튼을 눌렀을 때
+  function create({ ghost, onHome, onLibrary }) {
     const { cleanName, createStory, createPicker, toSpeech } = StoryCore;
     const voice = Voice.create();
-    const pickStory = createPicker(STORIES.map((s) => s.번호));
+    const numbers = STORIES.map((s) => s.번호);
+    let pickStory = createPicker(numbers);
     const pickName = createPicker(NAMES);
     const input = $('name-input');
 
     let name = '';
     let story = null;
     let play = null;
+    let replaying = null; // 도감에서 다시 읽는 중이면 { story, path, onDone }
     let voiceOn = false;
     let shownAt = 0;
 
@@ -29,10 +32,11 @@
     }
 
     const showMoves = () => showPanel('move-panel');
+    const showName = () => showPanel('name-panel');
 
     // ---- 이름 ----
 
-    $('to-name').addEventListener('click', () => showPanel('name-panel'));
+    $('to-name').addEventListener('click', showName);
     $('name-back').addEventListener('click', () => {
       input.blur();
       showMoves();
@@ -55,11 +59,34 @@
     // ---- 이야기 ----
 
     function openStory(number) {
+      replaying = null;
       story = STORIES.find((s) => s.번호 === number);
       play = createStory(story, name);
       tell('obake:story', { story: number, name });
       showPanel('story-panel');
       showPage();
+    }
+
+    // 도감: 읽던 이야기를 처음부터 연다. 없으면 새로 뽑는다.
+    function start(savedName, number) {
+      name = savedName;
+      openStory(numbers.includes(number) ? number : pickStory());
+    }
+
+    // 도감: 전에 고른 길 그대로 다시 읽는다. 저장 신호는 보내지 않는다.
+    function replay({ name: savedName, story: number, path, onDone }) {
+      name = savedName;
+      replaying = { story: number, path, onDone };
+      story = STORIES.find((s) => s.번호 === number);
+      play = createStory(story, name);
+      showPanel('story-panel');
+      showPage();
+    }
+
+    // 다시 읽을 때는 그때 고른 버튼만 보여 준다.
+    function choicesOf(page) {
+      if (!replaying) return page.choices;
+      return page.choices.filter(({ id }) => id === replaying.path[play.path().length]);
     }
 
     function motionFor(page) {
@@ -70,28 +97,28 @@
     }
 
     function buttonsFor(page) {
-      if (page.choices.length) return page.choices.map(({ id, label }) => [label, () => choose(id)]);
+      if (page.choices.length) return choicesOf(page).map(({ id, label }) => [label, () => choose(id)]);
       if (page.kind === 'ending') return [['다음', () => { play.next(); showPage(); }, true]];
+      if (replaying) return [['한 번 더 읽기', () => replay({ name, ...replaying })], ['도감으로', replaying.onDone, true]];
       return [
         ['다시 읽기', () => openStory(story.번호)],
         ['다른 이야기', () => openStory(pickStory()), true],
-        ['새로 그리기', newDrawing],
+        ['도감 보기', onLibrary],
+        ['처음으로', onHome],
       ];
     }
 
     function choose(id) {
       play.choose(id);
+      if (replaying) {
+        showPage();
+        return;
+      }
       const path = play.path();
       const { ending } = play.page();
       tell('obake:choice', { story: story.번호, path });
       if (ending) tell('obake:ending', { story: story.번호, path, ending });
       showPage();
-    }
-
-    function newDrawing() {
-      input.value = '';
-      showMoves();
-      onNewDrawing();
     }
 
     function showPage() {
@@ -122,7 +149,7 @@
       readPage();
     }
 
-    $('story-quit').addEventListener('click', showMoves);
+    $('story-quit').addEventListener('click', () => (replaying ? replaying.onDone() : showMoves()));
 
     // ---- 음성과 자막 ----
 
@@ -134,7 +161,8 @@
       if (page.kind === 'promise') items.unshift({ text: page.ending, element: $('story-ending') });
       if (page.choices.length) {
         [...$('story-buttons').children].forEach((e, i) => {
-          items.push({ text: `${['첫 번째', '두 번째'][i]}, ${toSpeech(e.textContent)}.`, element: e });
+          const order = replaying ? '' : `${['첫 번째', '두 번째'][i]}, `;
+          items.push({ text: `${order}${toSpeech(e.textContent)}.`, element: e });
         });
       }
       voice.read(items);
@@ -149,7 +177,15 @@
       readPage();
     });
 
-    return { showMoves };
+    return {
+      showMoves,
+      showName,
+      start,
+      replay,
+      stop: voice.stop,
+      setName: (saved) => { input.value = saved; },
+      setSeen: (seen) => { pickStory = createPicker(numbers, Math.random, seen); },
+    };
   }
 
   globalThis.StoryPlay = { create };

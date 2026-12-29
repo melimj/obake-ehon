@@ -25,6 +25,7 @@
   const history = DrawingCore.createHistory();
   const gate = DrawingCore.createPointerGate();
   const ghost = Motion.create($('ghost'));
+  const book = StoryPlay.create({ ghost, onNewDrawing: startNewDrawing });
 
   let color = COLORS[0][1];
   let size = SIZES[1][1];
@@ -124,7 +125,9 @@
     canvas.addEventListener(type, (e) => e.preventDefault(), { passive: false });
   }
   for (const type of ['gesturestart', 'dblclick', 'contextmenu', 'selectstart']) {
-    document.addEventListener(type, (e) => e.preventDefault());
+    document.addEventListener(type, (e) => {
+      if (!e.target.closest?.('input')) e.preventDefault(); // 이름 칸에서는 글자를 고를 수 있게 둔다
+    });
   }
 
   // ---- 버튼 ----
@@ -211,6 +214,7 @@
     const { picture, scale } = cropped();
     $('draw-screen').hidden = true;
     $('done-screen').hidden = false;
+    book.showMoves();
     ghost.show(picture, scale);
   });
 
@@ -218,11 +222,22 @@
     button.addEventListener('click', () => ghost.play(button.dataset.play));
   }
 
-  $('back').addEventListener('click', () => {
+  function showDrawing() {
     ghost.stop();
     $('done-screen').hidden = true;
     $('draw-screen').hidden = false;
-  });
+  }
+
+  // 되돌리기를 누르면 지난 그림이 돌아온다.
+  function startNewDrawing() {
+    history.clear();
+    redraw();
+    updateButtons();
+    $('hint').hidden = false;
+    showDrawing();
+  }
+
+  $('back').addEventListener('click', showDrawing);
 
   updateButtons();
 })();

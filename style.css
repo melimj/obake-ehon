@@ -93,7 +93,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .actions { display: flex; flex-direction: column; gap: 14px; }
 .actions button { min-height: 76px; }
 #done { margin-top: auto; min-height: 120px; }
-#done, #back { background: var(--accent); color: #fff; font-size: 24px; }
+#done { background: var(--accent); color: #fff; font-size: 24px; }
 
 /* 세로 화면: 종이가 위, 도구가 아래 */
 @media (orientation: portrait) {
@@ -127,8 +127,76 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   container-type: size;
 }
 .moves { display: flex; gap: 14px; width: 100%; max-width: 860px; }
-.moves button { flex: 1; height: 76px; font-size: 22px; }
-#back { flex: 1.3; }
+.moves button { flex: 1; height: 76px; font-size: 22px; word-break: keep-all; }
+
+/* 이름 짓기: 키보드에 가리지 않게 화면 위에 둔다 */
+.main { background: var(--accent); color: #fff; }
+#name-panel {
+  order: -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 680px;
+}
+#name-panel label { font-size: 28px; font-weight: 700; }
+#name-input {
+  width: 100%;
+  height: 76px;
+  border: 4px solid var(--accent);
+  border-radius: 18px;
+  padding: 0 16px;
+  background: #fff;
+  color: var(--text);
+  font-size: 34px;
+  font-weight: 700;
+  font-family: inherit;
+  text-align: center;
+  touch-action: manipulation;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#name-input:focus { outline: 4px solid #fff; }
+
+/* 이야기 */
+#story-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 860px;
+}
+.story-top { order: -1; display: flex; align-items: center; gap: 12px; width: 100%; }
+.story-top button { flex: none; width: 128px; height: 56px; font-size: 18px; }
+#story-title { flex: 1; margin: 0; font-size: 22px; text-align: center; word-break: keep-all; }
+#voice[aria-pressed="true"] { background: var(--accent); color: #fff; }
+#voice-note { margin: 0; font-size: 18px; }
+#story-ending {
+  margin: 0;
+  border-radius: 999px;
+  padding: 8px 26px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 26px;
+  font-weight: 700;
+}
+#story-text {
+  width: 100%;
+  border-radius: 22px;
+  padding: 18px 24px;
+  background: rgba(255, 255, 255, 0.88);
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+#story-text span { border-radius: 8px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+#story-text .reading { background: #ffe27a; }
+#story-buttons button { height: auto; min-height: 84px; padding: 8px; font-size: 25px; word-break: keep-all; }
+#story-buttons .reading { box-shadow: 0 0 0 6px #ffe27a; }
 
 /* ---- 오바케 움직임 (motion.js) ---- */
 

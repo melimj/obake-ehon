@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>오바케 그림책</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <main id="draw-screen">
@@ -32,17 +32,44 @@
     <div class="stage">
       <div id="ghost" class="ghost" role="img" aria-label="내가 그린 오바케"></div>
     </div>
-    <div class="moves">
+    <div id="move-panel" class="moves">
       <button type="button" data-play="sway">둥실둥실</button>
       <button type="button" data-play="jump">점프</button>
       <button type="button" data-play="grow">커지기</button>
       <button id="back" type="button">계속 그리기</button>
+      <button id="to-name" class="main" type="button">이름 짓기</button>
+    </div>
+
+    <form id="name-panel" autocomplete="off" hidden>
+      <label for="name-input">오바케 이름을 지어 줘!</label>
+      <input id="name-input" type="text" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div class="moves">
+        <button id="name-back" type="button">돌아가기</button>
+        <button id="name-pick" type="button">이름 골라 줘</button>
+        <button id="name-done" class="main" type="submit">다 지었어!</button>
+      </div>
+    </form>
+
+    <div id="story-panel" hidden>
+      <div class="story-top">
+        <button id="story-quit" type="button">그만 읽기</button>
+        <h1 id="story-title"></h1>
+        <button id="voice" type="button" aria-pressed="false">🔊 읽어 줘</button>
+      </div>
+      <p id="voice-note" role="status" hidden>이 기기에는 한국어 목소리가 없어요.</p>
+      <p id="story-ending" hidden></p>
+      <div id="story-text" aria-live="polite"></div>
+      <div id="story-buttons" class="moves"></div>
     </div>
   </section>
 
-  <script src="drawing-core.js?v=3"></script>
-  <script src="motion-core.js?v=3"></script>
-  <script src="motion.js?v=3"></script>
-  <script src="draw.js?v=3"></script>
+  <script src="drawing-core.js?v=4"></script>
+  <script src="motion-core.js?v=4"></script>
+  <script src="motion.js?v=4"></script>
+  <script src="story.js?v=4"></script>
+  <script src="story-core.js?v=4"></script>
+  <script src="voice.js?v=4"></script>
+  <script src="story-play.js?v=4"></script>
+  <script src="draw.js?v=4"></script>
 </body>
 </html>

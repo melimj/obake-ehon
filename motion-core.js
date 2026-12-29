@@ -181,15 +181,89 @@
       const counts = outline[i] ? edge : inner;
       counts.set(key, (counts.get(key) || 0) + 1);
     }
-    if (innerSize < body.count / 2) {
+    if (innerSize < body.count / 4) {
       return empty > body.count * 0.2 ? WHITE : mostCommon(edge).color; // 거의 한 색으로 칠한 그림
     }
     const top = mostCommon(inner);
     return top.count >= innerSize * 0.3 ? top.color : WHITE;
   }
 
+  // 다리 두 개를 찾는다. 몸의 아래 테두리를 왼쪽부터 따라가면 발에서 내려가고 다리 사이에서 올라간다.
+  // 발이 꼭 두 개일 때만 다리로 본다. 물결 치마나 늘어뜨린 팔은 다리로 세지 않는다.
+  function findLegs(body, W) {
+    const { inside, left, top, width, height } = body;
+    const edge = []; // 세로줄마다 가장 아래에 있는 몸의 칸
+    for (let x = left; x < left + width; x++) {
+      let y = top + height - 1;
+      while (y > top && !inside[y * W + x]) y--;
+      edge.push(y);
+    }
+
+    const step = height * 0.12; // 이만큼은 오르내려야 다리로 본다
+    const feet = [];
+    let down = true, peak = 0, valley = 0;
+    for (let i = 1; i < edge.length; i++) {
+      if (down) {
+        if (edge[i] > edge[peak]) peak = i;
+        if (edge[i] < edge[peak] - step) {
+          feet.push(peak);
+          down = false;
+          valley = i;
+        }
+      } else {
+        if (edge[i] < edge[valley]) valley = i;
+        if (edge[i] > edge[valley] + step) {
+          down = true;
+          peak = i;
+        }
+      }
+    }
+    if (down) feet.push(peak);
+    const real = feet.filter((i) => edge[i] >= top + height * 0.75); // 팔은 발보다 위에서 끝난다
+    if (real.length !== 2) return null;
+
+    let split = real[0];
+    for (let i = real[0]; i <= real[1]; i++) if (edge[i] < edge[split]) split = i;
+    const y = edge[split] + 1; // 다리가 갈라지는 곳
+    if (y < top + height * 0.3) return null;
+
+    // 갈라진 곳 조금 아래에서 두 다리의 바깥쪽 끝을 잰다.
+    const row = Math.round(y + height * 0.05) * W;
+    const end = left + width;
+    let from = left + split, to = left + split;
+    while (from > left && !inside[row + from]) from--;
+    while (from > left && inside[row + from - 1]) from--;
+    while (to < end && !inside[row + to]) to++;
+    while (to < end && inside[row + to + 1]) to++;
+    return { x: (from + to) / 2, y, width: to - from + 1 };
+  }
+
+  // 볼기 하나의 반지름은 size의 0.28배다 (motion.js의 drawButt).
+  function placeOnLegs(legs, body, isLine, W) {
+    // 몸통 아래에 바깥 선이 있으면 그 위로 올린다.
+    const x = Math.round(legs.x);
+    const most = body.height * 0.12;
+    let line = 0;
+    while (line < most && isLine((legs.y - 1 - line) * W + x)) line++;
+
+    // 다리가 갈라지는 곳 바로 위에서 바깥 선을 뺀 안쪽 너비
+    const hip = Math.round(legs.y - line - body.height * 0.06) * W + x;
+    const clear = (i) => body.inside[i] && !isLine(i);
+    let left = 0, right = 0;
+    while (clear(hip - left)) left++;
+    while (clear(hip + right)) right++;
+    const room = Math.min(left, right) * 2;
+
+    const width = Math.max(Math.min(legs.width * 0.85, room > 0 ? room * 0.9 : Infinity), body.width * 0.2);
+    const size = width / (4 * 0.28);
+    return { x: legs.x, y: legs.y - line - size * 0.28 * 1.1, size };
+  }
+
   // 몸 아래쪽의 넓고 가운데인 자리
-  function placeButt(body, W, H) {
+  function placeButt(body, isLine, W) {
+    const legs = findLegs(body, W);
+    if (legs) return placeOnLegs(legs, body, isLine, W);
+
     const ideal = body.top + body.height * 0.73;
     const from = Math.round(body.top + body.height * 0.55), to = body.top + body.height * 0.8;
     let sum = 0, count = 0;
@@ -262,7 +336,8 @@
       for (let c = 0; c < 3; c++) result[s + c] = Math.round(data[s + c] * a + color[c] * (1 - a));
       result[s + 3] = 255;
     }
-    const spot = placeButt(body, W, H);
+    const isLine = (i) => outline[i] && rgb(i).some((v, c) => Math.abs(v - color[c]) > 30);
+    const spot = placeButt(body, isLine, W);
     const butt = spot ? { x: spot.x - pad, y: spot.y - pad, size: spot.size } : middle;
     return { data: result, closed, body: color, butt };
   }

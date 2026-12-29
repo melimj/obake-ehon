@@ -7,23 +7,14 @@
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
   const css = (c) => `rgb(${c.join(',')})`;
 
-  // 만화 엉덩이: 아래가 둥근 ω 모양 선, 가운데 짧은 선, 발그레한 색
+  // 만화 엉덩이: 아래가 둥근 ω 모양 선과 가운데 짧은 선.
+  // 안은 칠하지 않아서 주변 몸 색과 똑같다. 선은 몸 색을 진하게(어두운 몸이면 밝게) 한 색이다.
   function drawButt(pen, { x, y, size }, body) {
     const dark = body[0] * 0.3 + body[1] * 0.6 + body[2] * 0.1 < 110;
     const r = size * 0.28;
-    for (const side of [-1, 1]) {
-      const cx = x + side * r;
-      const cy = y + r * 0.25;
-      const blush = pen.createRadialGradient(cx, cy, 0, cx, cy, r);
-      blush.addColorStop(0, 'rgba(255, 130, 165, 0.32)');
-      blush.addColorStop(0.7, 'rgba(255, 130, 165, 0.28)');
-      blush.addColorStop(1, 'rgba(255, 130, 165, 0)');
-      pen.fillStyle = blush;
-      pen.fillRect(cx - r, cy - r, r * 2, r * 2);
-    }
     pen.lineWidth = Math.max(4, size * 0.06);
     pen.lineCap = pen.lineJoin = 'round';
-    pen.strokeStyle = css(dark ? mix(body, [255, 255, 255], 0.75) : mix(body, [90, 40, 70], 0.75));
+    pen.strokeStyle = css(dark ? mix(body, [255, 255, 255], 0.5) : mix(body, [0, 0, 0], 0.5));
     pen.beginPath();
     pen.arc(x - r, y, r, Math.PI * 1.1, 0, true); // 왼쪽 볼기
     pen.arc(x + r, y, r, Math.PI, Math.PI * 1.9, true); // 오른쪽 볼기

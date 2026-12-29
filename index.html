@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>오바케 그림책</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="draw-screen">
+    <div class="tools">
+      <div id="colors" role="group" aria-label="색"></div>
+      <div id="sizes" role="group" aria-label="굵기"></div>
+    </div>
+
+    <div class="paper-area">
+      <div class="paper">
+        <canvas id="canvas" width="1024" height="1024" aria-label="그림 종이"></canvas>
+        <p id="hint" role="status">오바케를 그려 줘!</p>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="undo" type="button">되돌리기</button>
+      <button id="clear" type="button">모두<br>지우기</button>
+      <button id="done" type="button">다 했어!</button>
+    </div>
+  </main>
+
+  <section id="done-screen" hidden>
+    <img id="result" alt="내가 그린 오바케">
+    <button id="back" type="button">계속 그리기</button>
+  </section>
+
+  <script src="drawing-core.js"></script>
+  <script src="draw.js"></script>
+</body>
+</html>

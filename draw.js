@@ -13,6 +13,9 @@
     ['보라', '#8b49c4'],
     ['핑크', '#ff85b8'],
     ['갈색', '#8a5533'],
+    ['회색', '#8d9099'],
+    ['금색', 'gold'], // 금색과 은색의 무늬는 stickers.js에 있다
+    ['은색', 'silver'],
     ['살색', '#ffdcc2'],
     ['연분홍', '#ffc4dc'],
     ['연주황', '#ffbe8f'],
@@ -22,11 +25,11 @@
     ['연파랑', '#9dbdf7'],
     ['연보라', '#d6b8f7'],
   ];
-  // 굵기: [이름, 종이(1024칸) 위의 굵기, 버튼에 보이는 점 크기]
+  // 굵기: [이름, 종이(1024칸) 위의 굵기, 버튼에 보이는 점 크기, 스티커 크기]
   const SIZES = [
-    ['가늘게', 10, 10],
-    ['보통', 26, 20],
-    ['굵게', 60, 34],
+    ['가늘게', 10, 10, 120],
+    ['보통', 26, 20, 200],
+    ['굵게', 60, 34, 320],
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -45,6 +48,8 @@
   let color = COLORS[0][1];
   let size = SIZES[1][1];
   let eraser = false;
+  let sticker = null; // 붙일 스티커의 이름표. 선을 그릴 때는 null
+  let lastSticker = Stickers.LIST[0][0];
   let current = null; // 지금 그리고 있는 획
   let obakeId = null; // 이 그림이 도감의 어느 오바케인지. 아직 안 넣었으면 null
   let finished = false; // 「다 했어!」를 누른 그림인지
@@ -54,10 +59,14 @@
   // from번째 점부터 그린다. 점과 점 사이는 부드러운 곡선으로 잇는다.
   function paint(stroke, from = 0, pen = ctx) {
     const p = stroke.points;
+    if (stroke.sticker) {
+      Stickers.paint(pen, stroke.sticker, p[0].x, p[0].y, stroke.size, stroke.color);
+      return;
+    }
     const mid = (i) => ({ x: (p[i - 1].x + p[i].x) / 2, y: (p[i - 1].y + p[i].y) / 2 });
 
     pen.globalCompositeOperation = stroke.eraser ? 'destination-out' : 'source-over';
-    pen.strokeStyle = stroke.color;
+    pen.strokeStyle = Stickers.ink(pen, stroke.color, canvas.width, 5);
     pen.lineWidth = stroke.size;
     pen.lineCap = 'round';
     pen.lineJoin = 'round';
@@ -114,12 +123,20 @@
     if (result === 'replace') redraw(); // 손바닥이 남긴 획을 버린다
     canvas.setPointerCapture(event.pointerId);
     $('hint').hidden = true;
-    current = { color, size, eraser, points: [toPaper(event)] };
+    current = sticker
+      ? { sticker, color, size: SIZES.find((s) => s[1] === size)[3], eraser: false, points: [toPaper(event)] }
+      : { color, size, eraser, points: [toPaper(event)] };
     paint(current);
   });
 
   canvas.addEventListener('pointermove', (event) => {
     if (!gate.isActive(event.pointerId)) return;
+    if (current.sticker) { // 손을 떼기 전에는 스티커를 끌어서 옮긴다
+      current.points = [toPaper(event)];
+      redraw();
+      paint(current);
+      return;
+    }
     const from = current.points.length;
     const events = event.getCoalescedEvents?.() ?? [];
     (events.length ? events : [event]).forEach((e) => current.points.push(toPaper(e)));
@@ -176,7 +193,7 @@
       color = value;
       eraser = false;
     });
-    button.style.backgroundColor = value;
+    button.style.background = Stickers.css(value);
     return button;
   });
 
@@ -185,6 +202,30 @@
   });
   eraserButton.dataset.t = '';
   eraserButton.textContent = '지우개';
+
+  // 색 자리에 스티커를 보여 준다. 스티커는 고른 색으로 나온다.
+  const openStickers = makeButton($('colors'), '스티커', 'eraser', () => {
+    eraser = false;
+    sticker = lastSticker;
+  });
+  openStickers.dataset.t = '';
+  openStickers.textContent = '스티커';
+
+  const stickerButtons = Stickers.LIST.map(([id, name]) => {
+    const button = makeButton($('stickers'), name, 'sticker', () => {
+      sticker = lastSticker = id;
+    });
+    const icon = document.createElement('canvas');
+    icon.width = icon.height = 128;
+    button.append(icon);
+    return button;
+  });
+
+  const closeStickers = makeButton($('stickers'), '색 고르기', 'to-colors', () => {
+    sticker = null;
+  });
+  closeStickers.dataset.t = '';
+  closeStickers.textContent = '색 고르기';
 
   const sizeButtons = SIZES.map(([name, value, dot]) => {
     const button = makeButton($('sizes'), name, 'size', () => {
@@ -201,7 +242,16 @@
     colorButtons.forEach((b, i) => press(b, !eraser && COLORS[i][1] === color));
     sizeButtons.forEach((b, i) => press(b, SIZES[i][1] === size));
     press(eraserButton, eraser);
-    $('sizes').style.setProperty('--ink', eraser ? '#ffffff' : color);
+    $('sizes').style.setProperty('--ink', eraser ? '#ffffff' : Stickers.css(color));
+    $('colors').classList.toggle('away', sticker !== null);
+    $('stickers').classList.toggle('away', sticker === null);
+    stickerButtons.forEach((b, i) => {
+      const id = Stickers.LIST[i][0];
+      press(b, id === sticker);
+      const pen = b.firstChild.getContext('2d');
+      pen.clearRect(0, 0, 128, 128);
+      Stickers.paint(pen, id, 64, 64, 120, color);
+    });
     $('undo').disabled = !history.canUndo();
     $('clear').disabled = history.isEmpty();
     $('done').disabled = history.isEmpty();

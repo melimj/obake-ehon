@@ -19,10 +19,13 @@
     ['cloud', '구름', 'M26 78C2 78 2 50 23 50C21 22 55 16 62 40C80 32 93 48 84 60C98 66 92 78 78 78Z'],
   ];
 
+  const RAINBOW = ['#e8383d', '#f7892b', '#ffd92e', '#3daa57', '#2a7de0', '#2f3f9e', '#8b49c4']; // 빨주노초파남보
+
   // 반짝이는 색: 어두운 곳과 밝은 곳이 번갈아 나온다.
   const SHINY = {
     gold: ['#d09a1c', '#ffe88a', '#dca824', '#fff2b0', '#d09a1c'],
     silver: ['#929baa', '#f4f6fa', '#a9b2bf', '#ffffff', '#929baa'],
+    rainbow: RAINBOW, // 스티커와 버튼에서만. 선은 paintRainbow가 그린다
   };
 
   // 캔버스에 칠할 색. 반짝이는 색은 대각선 무늬가 repeat번 되풀이된다.
@@ -63,5 +66,42 @@
     pen.restore();
   }
 
-  globalThis.Stickers = { LIST, ink, css, paint };
+  // 선 하나를 나란한 일곱 줄로 나눈다. 왼쪽에서 오른쪽으로 그으면 빨강이 맨 위다.
+  function lanes(points, size) {
+    const gap = size / 12; // 손 떨림에 줄이 흔들리지 않게 점을 솎아 낸다
+    const line = [points[0]];
+    for (const p of points) {
+      const q = line[line.length - 1];
+      if (Math.hypot(p.x - q.x, p.y - q.y) >= gap) line.push(p);
+    }
+    const last = points[points.length - 1];
+    if (line.length > 1) line.push(last);
+    else line.splice(0, 1, { x: last.x - size * 0.4, y: last.y }, { x: last.x + size * 0.4, y: last.y }); // 톡 찍으면 작은 무지개
+
+    const sides = line.map((_, i) => {
+      const a = line[Math.max(0, i - 4)];
+      const b = line[Math.min(line.length - 1, i + 4)];
+      const far = Math.hypot(b.x - a.x, b.y - a.y);
+      return far ? { x: (a.y - b.y) / far, y: (b.x - a.x) / far } : null;
+    });
+    sides.forEach((side, i) => { sides[i] = side ?? sides[i - 1] ?? { x: 0, y: 1 }; });
+    return RAINBOW.map((color, n) => {
+      const away = ((n - 3) * size) / 7;
+      return { color, points: line.map((p, i) => ({ x: p.x + sides[i].x * away, y: p.y + sides[i].y * away })) };
+    });
+  }
+
+  function paintRainbow(pen, points, size) {
+    pen.globalCompositeOperation = 'source-over';
+    pen.lineCap = pen.lineJoin = 'round';
+    pen.lineWidth = (size / 7) * 1.2; // 줄 사이에 틈이 없게 조금 겹친다
+    for (const lane of lanes(points, size)) {
+      pen.strokeStyle = lane.color;
+      pen.beginPath();
+      lane.points.forEach((p) => pen.lineTo(p.x, p.y));
+      pen.stroke();
+    }
+  }
+
+  globalThis.Stickers = { LIST, ink, css, paint, lanes, paintRainbow };
 })();

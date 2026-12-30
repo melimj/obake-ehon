@@ -16,6 +16,7 @@
     ['회색', '#8d9099'],
     ['금색', 'gold'], // 금색과 은색의 무늬는 stickers.js에 있다
     ['은색', 'silver'],
+    ['무지개색', 'rainbow'], // 한 번에 일곱 줄이 그려진다
     ['살색', '#ffdcc2'],
     ['연분홍', '#ffc4dc'],
     ['연주황', '#ffbe8f'],
@@ -25,11 +26,11 @@
     ['연파랑', '#9dbdf7'],
     ['연보라', '#d6b8f7'],
   ];
-  // 굵기: [이름, 종이(1024칸) 위의 굵기, 버튼에 보이는 점 크기, 스티커 크기]
+  // 굵기: [이름, 종이(1024칸) 위의 굵기, 버튼에 보이는 점 크기, 스티커 크기, 무지개 굵기]
   const SIZES = [
-    ['가늘게', 10, 10, 120],
-    ['보통', 26, 20, 200],
-    ['굵게', 60, 34, 320],
+    ['가늘게', 10, 10, 120, 28],
+    ['보통', 26, 20, 200, 56],
+    ['굵게', 60, 34, 320, 100],
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -51,10 +52,15 @@
   let sticker = null; // 붙일 스티커의 이름표. 선을 그릴 때는 null
   let lastSticker = Stickers.LIST[0][0];
   let current = null; // 지금 그리고 있는 획
+  const before = document.createElement('canvas'); // 지금 획을 긋기 전의 종이
+  before.width = canvas.width;
+  before.height = canvas.height;
   let obakeId = null; // 이 그림이 도감의 어느 오바케인지. 아직 안 넣었으면 null
   let finished = false; // 「다 했어!」를 누른 그림인지
 
   // ---- 획 그리기 ----
+
+  const isRainbow = (stroke) => stroke.color === 'rainbow' && !stroke.eraser && !stroke.sticker;
 
   // from번째 점부터 그린다. 점과 점 사이는 부드러운 곡선으로 잇는다.
   function paint(stroke, from = 0, pen = ctx) {
@@ -64,6 +70,11 @@
       return;
     }
     const mid = (i) => ({ x: (p[i - 1].x + p[i].x) / 2, y: (p[i - 1].y + p[i].y) / 2 });
+
+    if (isRainbow(stroke)) {
+      Stickers.paintRainbow(pen, p, stroke.size);
+      return;
+    }
 
     pen.globalCompositeOperation = stroke.eraser ? 'destination-out' : 'source-over';
     pen.strokeStyle = Stickers.ink(pen, stroke.color, canvas.width, 5);
@@ -106,6 +117,14 @@
     history.strokes().forEach((stroke) => paint(stroke));
   }
 
+  // 지금 획만 처음부터 다시 그린다.
+  function repaintCurrent() {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(before, 0, 0);
+    paint(current);
+  }
+
   function toPaper(event) {
     const box = canvas.getBoundingClientRect();
     return {
@@ -123,9 +142,13 @@
     if (result === 'replace') redraw(); // 손바닥이 남긴 획을 버린다
     canvas.setPointerCapture(event.pointerId);
     $('hint').hidden = true;
-    current = sticker
-      ? { sticker, color, size: SIZES.find((s) => s[1] === size)[3], eraser: false, points: [toPaper(event)] }
-      : { color, size, eraser, points: [toPaper(event)] };
+    const [, , , stickerSize, rainbowSize] = SIZES.find((s) => s[1] === size);
+    current = { color, size, eraser, points: [toPaper(event)] };
+    if (sticker) Object.assign(current, { sticker, size: stickerSize });
+    else if (isRainbow(current)) current.size = rainbowSize;
+    const copy = before.getContext('2d');
+    copy.clearRect(0, 0, before.width, before.height);
+    copy.drawImage(canvas, 0, 0);
     paint(current);
   });
 
@@ -133,14 +156,14 @@
     if (!gate.isActive(event.pointerId)) return;
     if (current.sticker) { // 손을 떼기 전에는 스티커를 끌어서 옮긴다
       current.points = [toPaper(event)];
-      redraw();
-      paint(current);
+      repaintCurrent();
       return;
     }
     const from = current.points.length;
     const events = event.getCoalescedEvents?.() ?? [];
     (events.length ? events : [event]).forEach((e) => current.points.push(toPaper(e)));
-    paint(current, from);
+    if (isRainbow(current)) repaintCurrent(); // 줄의 방향이 바뀌므로 획 전체를 다시 그린다
+    else paint(current, from);
   });
 
   function finish(event) {
@@ -204,7 +227,7 @@
   eraserButton.textContent = '지우개';
 
   // 색 자리에 스티커를 보여 준다. 스티커는 고른 색으로 나온다.
-  const openStickers = makeButton($('colors'), '스티커', 'eraser', () => {
+  const openStickers = makeButton($('colors'), '스티커', 'eraser open-stickers', () => {
     eraser = false;
     sticker = lastSticker;
   });

@@ -370,3 +370,23 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   from { transform: translateX(-2.5%); }
   to { transform: translateX(2.5%); }
 }
+
+/* ---- 언어 버튼과 일본어 글 (lang.js) ---- */
+
+#home-screen #lang {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  width: 128px;
+  height: 56px;
+  font-size: 20px;
+}
+
+/* 화면의 word-break: keep-all은 한국어용이다. 일본어는 띄어쓰기가 없어서 글자 사이에서 줄을 바꾼다. */
+:root:lang(ja) body { font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif; }
+:root:lang(ja) :is(.moves button, #story-title, #story-text, #story-buttons button, #library-note p, #reread button, #ask-text, .card b) {
+  word-break: normal;
+  line-break: strict;
+}
+:root:lang(ja) #story-text { line-height: 1.9; }
+rt { font-size: 0.5em; font-weight: 600; }

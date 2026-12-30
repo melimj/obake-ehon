@@ -4,8 +4,8 @@
   const DEFAULT_NAME = '오바케';
   const DIGIT_HAS_FINAL = [true, true, false, true, false, false, true, true, true, false]; // 영 일 이 삼 …
 
-  function cleanName(raw) {
-    return [...raw.trim()].slice(0, NAME_LENGTH).join('').trim() || DEFAULT_NAME;
+  function cleanName(raw, fallback = DEFAULT_NAME) {
+    return [...raw.trim()].slice(0, NAME_LENGTH).join('').trim() || fallback;
   }
 
   // 마지막 소리에 받침이 있는지. 영어와 ㅋㅋ 같은 글자는 받침이 없는 것으로 본다.
@@ -39,6 +39,23 @@
     return parts;
   }
 
+  // 일본어: 。！？ 뒤에서 나눈다. 「」 안과 바로 뒤에 이어지는 말은 나누지 않는다.
+  function splitLineJa(line) {
+    const parts = [];
+    let from = 0;
+    let depth = 0;
+    for (let i = 0; i < line.length; i++) {
+      if ('「『'.includes(line[i])) depth++;
+      if ('」』'.includes(line[i])) depth--;
+      if (depth === 0 && '。！？'.includes(line[i])) {
+        parts.push(line.slice(from, i + 1));
+        from = i + 1;
+      }
+    }
+    if (from < line.length) parts.push(line.slice(from));
+    return parts;
+  }
+
   // 화면의 글을 소리 내어 읽기 좋은 말로 바꾼다.
   function toSpeech(text) {
     return text
@@ -49,8 +66,23 @@
       .replace(/["“”'‘’]/g, '');
   }
 
-  // path에 고른 선택(id)을 주면 그 자리에서 연다.
-  function createStory(story, name, path = []) {
+  // 일본어. 후리가나를 뺀 글을 받는다.
+  function toSpeechJa(text) {
+    return text
+      .replace(/110番/g, 'ひゃくとおばん')
+      .replace(/119番/g, 'ひゃくじゅうきゅうばん')
+      .replace(/12:05/g, 'じゅうにじごふん')
+      .replace(/12:00/g, 'じゅうにじ')
+      .replace(/四角/g, 'しかく')
+      .replace(/角/g, 'かど')
+      .replace(/AI/g, 'エーアイ')
+      .replace(/ID/g, 'アイディー')
+      .replace(/[「」『』]/g, ' ')
+      .trim();
+  }
+
+  // path에 고른 선택(id)을 주면 그 자리에서 연다. split: 문장을 나누는 방법
+  function createStory(story, name, path = [], split = splitLine) {
     const picked = []; // 고른 선택지
     let promised = false;
 
@@ -75,7 +107,7 @@
         title: story.제목,
         ending: now.결말,
         safe: now.안전,
-        lines: lines.flatMap((line) => splitLine(fill(line, name))),
+        lines: lines.flatMap((line) => split(fill(line, name))),
         choices: (now.선택 ?? []).map((c) => ({ id: c.id, label: fill(c.버튼, name) })),
       };
     }
@@ -97,5 +129,5 @@
     };
   }
 
-  globalThis.StoryCore = { cleanName, fill, splitLine, toSpeech, createStory, createPicker };
+  globalThis.StoryCore = { cleanName, fill, splitLine, splitLineJa, toSpeech, toSpeechJa, createStory, createPicker };
 })();

@@ -9,9 +9,10 @@
 
   const newestFirst = (records) => [...records].sort((a, b) => b.createdAt - a.createdAt);
 
-  function dateText(time) {
+  // form: 날짜를 쓰는 모양
+  function dateText(time, form = '{년}년 {월}월 {일}일') {
     const d = new Date(time);
-    return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+    return form.replace('{년}', d.getFullYear()).replace('{월}', d.getMonth() + 1).replace('{일}', d.getDate());
   }
 
   // 같은 이야기를 같은 길로 다시 읽었으면 늘리지 않고 앞으로 옮긴다.

@@ -1,4 +1,6 @@
 (() => {
+  Lang.start(); // 다른 화면을 만들기 전에 고른 말을 읽어 둔다
+
   const COLORS = [
     ['검정', '#2b2b33'],
     ['하양', '#ffffff'],
@@ -151,7 +153,8 @@
     const button = document.createElement('button');
     button.type = 'button';
     button.className = className;
-    button.setAttribute('aria-label', name);
+    button.dataset.label = name;
+    button.setAttribute('aria-label', Lang.plain(Lang.t(name)));
     onTap(button, () => {
       action();
       updateButtons();
@@ -172,6 +175,7 @@
   const eraserButton = makeButton($('colors'), '지우개', 'eraser', () => {
     eraser = true;
   });
+  eraserButton.dataset.t = '';
   eraserButton.textContent = '지우개';
 
   const sizeButtons = SIZES.map(([name, value, dot]) => {
@@ -263,6 +267,7 @@
   onTap($('draw-home'), () => library.goHome());
 
   updateButtons();
+  Lang.refresh(); // 여기서 만든 버튼의 글도 고른 말로 바꾼다
 
   // 앱을 껐다 켰으면 그리던 그림을 되살린다. 읽는 사이에 새로 그렸으면 그대로 둔다.
   library.loadDraft().then((draft) => {

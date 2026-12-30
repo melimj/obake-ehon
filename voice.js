@@ -1,20 +1,22 @@
-// 기기에 들어 있는 한국어 목소리로 문장을 차례로 읽는다. 글을 밖으로 보내지 않는다.
+// 기기에 들어 있는 목소리(한국어, 일본어)로 문장을 차례로 읽는다. 글을 밖으로 보내지 않는다.
 //   const voice = Voice.create();
 //   voice.read([{ text, element }]);   읽는 동안 element에 reading 클래스를 붙인다
 //   voice.stop();
-//   voice.available();   한국어 목소리가 있는지
+//   voice.available();   지금 고른 말의 목소리가 있는지
 (() => {
   const synth = globalThis.speechSynthesis;
 
-  function korean() {
-    return (synth?.getVoices() ?? []).filter((v) => /^ko\b/i.test(v.lang.replace('_', '-')));
+  // 고른 말의 목소리
+  function voices() {
+    const lang = Lang.current();
+    return (synth?.getVoices() ?? []).filter((v) => v.lang.slice(0, 2).toLowerCase() === lang);
   }
 
-  // 인터넷을 쓰는 목소리는 쓰지 않는다. 아이패드에서는 '유나'가 가장 자연스럽다.
+  // 인터넷을 쓰는 목소리는 쓰지 않는다. 아이패드에서는 한국어 '유나', 일본어 'Kyoko'를 먼저 고른다.
   function choose() {
-    const local = korean().filter((v) => v.localService);
-    const score = (v) => (/yuna|유나/i.test(v.name + v.voiceURI) ? 2 : 0)
-      + (/premium|enhanced|고품질|향상/i.test(v.name + v.voiceURI) ? 1 : 0);
+    const local = voices().filter((v) => v.localService);
+    const score = (v) => (/yuna|유나|kyoko/i.test(v.name + v.voiceURI) ? 2 : 0)
+      + (/premium|enhanced|고품질|향상|プレミアム|拡張/i.test(v.name + v.voiceURI) ? 1 : 0);
     return local.sort((a, b) => score(b) - score(a))[0];
   }
 

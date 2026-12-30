@@ -10,11 +10,12 @@
 
   // onHome, onLibrary: 이야기 끝의 버튼을 눌렀을 때
   function create({ ghost, onHome, onLibrary }) {
-    const { cleanName, createStory, createPicker, toSpeech } = StoryCore;
+    const { cleanName, createPicker } = StoryCore;
+    const { t } = Lang;
     const voice = Voice.create();
     const numbers = STORIES.map((s) => s.번호);
     let pickStory = createPicker(numbers);
-    const pickName = createPicker(NAMES);
+    const pickNames = { ko: createPicker(NAMES), ja: createPicker(NAMES_JA) };
     const input = $('name-input');
 
     let name = '';
@@ -41,7 +42,7 @@
       input.blur();
       showMoves();
     });
-    $('name-pick').addEventListener('click', () => { input.value = pickName(); });
+    $('name-pick').addEventListener('click', () => { input.value = pickNames[Lang.current()](); });
 
     input.addEventListener('input', (event) => {
       if (!event.isComposing && [...input.value].length > 8) input.value = [...input.value].slice(0, 8).join('');
@@ -51,17 +52,21 @@
       event.preventDefault();
       input.blur(); // 키보드를 내린다
       globalThis.scrollTo(0, 0); // 키보드 때문에 밀린 화면을 되돌린다
-      name = cleanName(input.value);
+      name = cleanName(input.value, t('오바케'));
       tell('obake:name', { name });
       openStory(pickStory());
     });
 
     // ---- 이야기 ----
 
+    function setStory(number) {
+      story = Lang.stories().find((s) => s.번호 === number);
+      play = StoryCore.createStory(story, name, [], Lang.current() === 'ja' ? StoryCore.splitLineJa : StoryCore.splitLine);
+    }
+
     function openStory(number) {
       replaying = null;
-      story = STORIES.find((s) => s.번호 === number);
-      play = createStory(story, name);
+      setStory(number);
       tell('obake:story', { story: number, name });
       showPanel('story-panel');
       showPage();
@@ -77,8 +82,7 @@
     function replay({ name: savedName, story: number, path, onDone }) {
       name = savedName;
       replaying = { story: number, path, onDone };
-      story = STORIES.find((s) => s.번호 === number);
-      play = createStory(story, name);
+      setStory(number);
       showPanel('story-panel');
       showPage();
     }
@@ -98,13 +102,13 @@
 
     function buttonsFor(page) {
       if (page.choices.length) return choicesOf(page).map(({ id, label }) => [label, () => choose(id)]);
-      if (page.kind === 'ending') return [['다음', () => { play.next(); showPage(); }, true]];
-      if (replaying) return [['한 번 더 읽기', () => replay({ name, ...replaying })], ['도감으로', replaying.onDone, true]];
+      if (page.kind === 'ending') return [[t('다음'), () => { play.next(); showPage(); }, true]];
+      if (replaying) return [[t('한 번 더 읽기'), () => replay({ name, ...replaying })], [t('도감으로'), replaying.onDone, true]];
       return [
-        ['다시 읽기', () => openStory(story.번호)],
-        ['다른 이야기', () => openStory(pickStory()), true],
-        ['도감 보기', onLibrary],
-        ['처음으로', onHome],
+        [t('다시 읽기'), () => openStory(story.번호)],
+        [t('다른 이야기'), () => openStory(pickStory()), true],
+        [t('도감 보기'), onLibrary],
+        [t('처음으로'), onHome],
       ];
     }
 
@@ -121,23 +125,29 @@
       showPage();
     }
 
+    // 글을 넣고, 소리 내어 읽을 글도 함께 적어 둔다.
+    function show(element, text) {
+      Lang.put(element, text);
+      element.dataset.speech = Lang.plain(text);
+    }
+
     function showPage() {
       const page = play.page();
       shownAt = performance.now();
-      $('story-title').textContent = page.title;
+      Lang.put($('story-title'), page.title);
       $('story-ending').hidden = page.kind !== 'promise';
-      $('story-ending').textContent = page.ending ?? '';
+      Lang.put($('story-ending'), t(page.ending ?? ''));
 
       $('story-text').replaceChildren(...page.lines.flatMap((line) => {
         const span = document.createElement('span');
-        span.textContent = line;
+        show(span, line);
         return [span, ' '];
       }));
 
       $('story-buttons').replaceChildren(...buttonsFor(page).map(([label, action, main]) => {
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = label;
+        show(button, label);
         if (main) button.className = 'main';
         button.addEventListener('click', () => {
           if (performance.now() - shownAt >= TAP_REST) action();
@@ -153,16 +163,18 @@
 
     // ---- 음성과 자막 ----
 
+    const toSpeech = (text) => (Lang.current() === 'ja' ? StoryCore.toSpeechJa(text) : StoryCore.toSpeech(text));
+
     function readPage() {
       voice.stop();
       if (!voiceOn) return;
       const page = play.page();
-      const items = [...$('story-text').children].map((e) => ({ text: toSpeech(e.textContent), element: e }));
-      if (page.kind === 'promise') items.unshift({ text: page.ending, element: $('story-ending') });
+      const items = [...$('story-text').children].map((e) => ({ text: toSpeech(e.dataset.speech), element: e }));
+      if (page.kind === 'promise') items.unshift({ text: Lang.plain(t(page.ending)), element: $('story-ending') });
       if (page.choices.length) {
         [...$('story-buttons').children].forEach((e, i) => {
-          const order = replaying ? '' : `${['첫 번째', '두 번째'][i]}, `;
-          items.push({ text: `${order}${toSpeech(e.textContent)}.`, element: e });
+          const order = replaying ? '' : `${Lang.plain(t(['첫 번째', '두 번째'][i]))}, `;
+          items.push({ text: `${order}${toSpeech(e.dataset.speech)}.`, element: e });
         });
       }
       voice.read(items);
@@ -172,9 +184,20 @@
       const missing = !voice.available();
       $('voice-note').hidden = !missing;
       voiceOn = !voiceOn && !missing;
-      $('voice').setAttribute('aria-pressed', String(voiceOn));
-      $('voice').textContent = voiceOn ? '🔊 읽는 중' : '🔊 읽어 줘';
+      showVoice();
       readPage();
+    });
+
+    function showVoice() {
+      $('voice').setAttribute('aria-pressed', String(voiceOn));
+      Lang.put($('voice'), t(voiceOn ? '🔊 읽는 중' : '🔊 읽어 줘'));
+    }
+
+    // 말이 바뀌면 그 말의 목소리가 없을 수도 있으니 다시 누르게 한다.
+    document.addEventListener('lang:change', () => {
+      voiceOn = false;
+      $('voice-note').hidden = true;
+      showVoice();
     });
 
     return {

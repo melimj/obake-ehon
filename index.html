@@ -5,77 +5,78 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>오바케 그림책</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <section id="home-screen">
-    <h1>오바케 그림책</h1>
-    <button id="go-draw" class="main" type="button">오바케 그리기</button>
-    <button id="go-library" type="button">도감 보기</button>
+    <button id="lang" type="button" lang="ja">日本語</button>
+    <h1 data-t>오바케 그림책</h1>
+    <button id="go-draw" class="main" type="button" data-t>오바케 그리기</button>
+    <button id="go-library" type="button" data-t>도감 보기</button>
   </section>
 
   <main id="draw-screen" hidden>
     <div class="tools">
-      <div id="colors" role="group" aria-label="색"></div>
-      <div id="sizes" role="group" aria-label="굵기"></div>
+      <div id="colors" role="group" aria-label="색" data-label="색"></div>
+      <div id="sizes" role="group" aria-label="굵기" data-label="굵기"></div>
     </div>
 
     <div class="paper-area">
       <div class="paper">
-        <canvas id="canvas" width="1024" height="1024" aria-label="그림 종이"></canvas>
-        <p id="hint" role="status">오바케를 그려 줘!</p>
+        <canvas id="canvas" width="1024" height="1024" aria-label="그림 종이" data-label="그림 종이"></canvas>
+        <p id="hint" role="status" data-t>오바케를 그려 줘!</p>
       </div>
     </div>
 
     <div class="actions">
-      <button id="draw-home" type="button">처음으로</button>
-      <button id="undo" type="button">되돌리기</button>
-      <button id="clear" type="button">모두<br>지우기</button>
-      <button id="done" type="button">다 했어!</button>
+      <button id="draw-home" type="button" data-t>처음으로</button>
+      <button id="undo" type="button" data-t>되돌리기</button>
+      <button id="clear" type="button" data-t>모두<br>지우기</button>
+      <button id="done" type="button" data-t>다 했어!</button>
     </div>
   </main>
 
   <section id="done-screen" hidden>
     <div class="stage">
-      <div id="ghost" class="ghost" role="img" aria-label="내가 그린 오바케"></div>
+      <div id="ghost" class="ghost" role="img" aria-label="내가 그린 오바케" data-label="내가 그린 오바케"></div>
     </div>
     <div id="move-panel" class="moves">
-      <button type="button" data-play="sway">둥실둥실</button>
-      <button type="button" data-play="jump">점프</button>
-      <button type="button" data-play="grow">커지기</button>
-      <button id="back" type="button">계속 그리기</button>
-      <button id="to-name" class="main" type="button">이름 짓기</button>
+      <button type="button" data-play="sway" data-t>둥실둥실</button>
+      <button type="button" data-play="jump" data-t>점프</button>
+      <button type="button" data-play="grow" data-t>커지기</button>
+      <button id="back" type="button" data-t>계속 그리기</button>
+      <button id="to-name" class="main" type="button" data-t>이름 짓기</button>
     </div>
 
     <form id="name-panel" autocomplete="off" hidden>
-      <label for="name-input">오바케 이름을 지어 줘!</label>
+      <label for="name-input" data-t>오바케 이름을 지어 줘!</label>
       <input id="name-input" type="text" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false">
       <div class="moves">
-        <button id="name-back" type="button">돌아가기</button>
-        <button id="name-pick" type="button">이름 골라 줘</button>
-        <button id="name-done" class="main" type="submit">다 지었어!</button>
+        <button id="name-back" type="button" data-t>돌아가기</button>
+        <button id="name-pick" type="button" data-t>이름 골라 줘</button>
+        <button id="name-done" class="main" type="submit" data-t>다 지었어!</button>
       </div>
     </form>
 
     <div id="story-panel" hidden>
       <div class="story-top">
-        <button id="story-quit" type="button">그만 읽기</button>
+        <button id="story-quit" type="button" data-t>그만 읽기</button>
         <h1 id="story-title"></h1>
-        <button id="voice" type="button" aria-pressed="false">🔊 읽어 줘</button>
+        <button id="voice" type="button" aria-pressed="false" data-t>🔊 읽어 줘</button>
       </div>
-      <p id="voice-note" role="status" hidden>이 기기에는 한국어 목소리가 없어요.</p>
+      <p id="voice-note" role="status" hidden data-t>이 기기에는 한국어 목소리가 없어요.</p>
       <p id="story-ending" hidden></p>
       <div id="story-text" aria-live="polite"></div>
       <div id="story-buttons" class="moves"></div>
     </div>
 
-    <button id="done-home" type="button">처음으로</button>
+    <button id="done-home" type="button" data-t>처음으로</button>
   </section>
 
   <section id="library-screen" hidden>
     <div class="library-top">
-      <button id="library-home" type="button">처음으로</button>
-      <h1>오바케 도감</h1>
+      <button id="library-home" type="button" data-t>처음으로</button>
+      <h1 data-t>오바케 도감</h1>
     </div>
     <div id="library-note" role="status" hidden>
       <p id="library-note-text"></p>
@@ -86,16 +87,16 @@
 
   <section id="obake-screen" hidden>
     <div class="library-top">
-      <button id="obake-back" type="button">도감으로</button>
+      <button id="obake-back" type="button" data-t>도감으로</button>
       <h1 id="obake-name"></h1>
-      <button id="obake-remove" type="button">지우기</button>
+      <button id="obake-remove" type="button" data-t>지우기</button>
     </div>
     <p id="obake-date"></p>
     <div class="stage">
-      <div id="obake-ghost" class="ghost" role="img" aria-label="도감 속 오바케"></div>
+      <div id="obake-ghost" class="ghost" role="img" aria-label="도감 속 오바케" data-label="도감 속 오바케"></div>
     </div>
     <button id="obake-next" class="main" type="button"></button>
-    <h2 id="reread-title">다시 읽을 이야기를 골라 줘!</h2>
+    <h2 id="reread-title" data-t>다시 읽을 이야기를 골라 줘!</h2>
     <div id="reread"></div>
   </section>
 
@@ -106,16 +107,19 @@
     </div>
   </div>
 
-  <script src="drawing-core.js?v=5"></script>
-  <script src="motion-core.js?v=5"></script>
-  <script src="motion.js?v=5"></script>
-  <script src="story.js?v=5"></script>
-  <script src="story-core.js?v=5"></script>
-  <script src="voice.js?v=5"></script>
-  <script src="story-play.js?v=5"></script>
-  <script src="library-core.js?v=5"></script>
-  <script src="library-store.js?v=5"></script>
-  <script src="library.js?v=5"></script>
-  <script src="draw.js?v=5"></script>
+  <script src="text-ja.js?v=6"></script>
+  <script src="story-ja.js?v=6"></script>
+  <script src="lang.js?v=6"></script>
+  <script src="drawing-core.js?v=6"></script>
+  <script src="motion-core.js?v=6"></script>
+  <script src="motion.js?v=6"></script>
+  <script src="story.js?v=6"></script>
+  <script src="story-core.js?v=6"></script>
+  <script src="voice.js?v=6"></script>
+  <script src="story-play.js?v=6"></script>
+  <script src="library-core.js?v=6"></script>
+  <script src="library-store.js?v=6"></script>
+  <script src="library.js?v=6"></script>
+  <script src="draw.js?v=6"></script>
 </body>
 </html>

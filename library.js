@@ -4,6 +4,7 @@
   const SCREENS = ['home-screen', 'draw-screen', 'done-screen', 'library-screen', 'obake-screen'];
   const Core = LibraryCore;
   const Store = LibraryStore;
+  const { t, put } = Lang;
 
   // ghost, book: 그리기와 이야기에서 쓰는 오바케 무대와 이야기 화면
   // onDraw: [오바케 그리기]를 눌렀을 때 할 일
@@ -145,11 +146,11 @@
     // ---- 물어보는 창 ----
 
     function ask(text, buttons) {
-      $('ask-text').textContent = text;
+      put($('ask-text'), t(text));
       $('ask-buttons').replaceChildren(...buttons.map(([label, action, main]) => {
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = label;
+        put(button, t(label));
         if (main) button.className = 'main';
         button.addEventListener('click', () => {
           $('ask').hidden = true;
@@ -218,7 +219,8 @@
       image.draggable = false;
       image.src = pictureUrl(record);
       const name = document.createElement('span');
-      name.textContent = record.name || '이름을 지어 줘';
+      if (record.name) name.textContent = record.name;
+      else put(name.appendChild(document.createElement('b')), t('이름을 지어 줘'));
       button.append(image, name);
       button.addEventListener('click', () => openObake(record));
       return button;
@@ -226,8 +228,8 @@
 
     function note(text, label, action) {
       $('library-note').hidden = !text;
-      $('library-note-text').textContent = text;
-      $('library-note-button').textContent = label;
+      put($('library-note-text'), t(text));
+      put($('library-note-button'), t(label));
       $('library-note-button').hidden = !label;
       $('library-note-button').onclick = action;
     }
@@ -283,13 +285,14 @@
       records.set(record.id, record);
       opened = { record, canvas };
       show('obake-screen');
-      $('obake-name').textContent = record.name || '아직 이름이 없어';
-      $('obake-date').textContent = Core.dateText(record.createdAt);
+      if (record.name) $('obake-name').textContent = record.name;
+      else put($('obake-name'), t('아직 이름이 없어'));
+      $('obake-date').textContent = Core.dateText(record.createdAt, t('{년}년 {월}월 {일}일'));
 
-      const stories = Core.rereadable(record, STORIES);
+      const stories = Core.rereadable(record, Lang.stories());
       const next = Core.nextStep({ ...record, stories });
       $('obake-next').hidden = !next;
-      $('obake-next').textContent = next === 'name' ? '이름 짓기' : '이야기 읽기';
+      put($('obake-next'), t(next === 'name' ? '이름 짓기' : '이야기 읽기'));
 
       $('reread-title').hidden = stories.length < 2;
       $('reread').hidden = !stories.length;
@@ -298,9 +301,9 @@
         const button = document.createElement('button');
         button.type = 'button';
         const label = document.createElement('b');
-        label.textContent = stories.length < 2 ? `다시 읽기: ${story.title}` : story.title;
+        put(label, (stories.length < 2 ? t('다시 읽기: ') : '') + story.title);
         const ending = document.createElement('span');
-        ending.textContent = story.ending;
+        put(ending, t(story.ending));
         button.append(label, ending);
         button.addEventListener('click', () => {
           toStage();

@@ -165,7 +165,63 @@
     return { color: color === null ? null : [color >> 16, (color >> 8) & 255, color & 255], count };
   }
 
-  // 안쪽이 넉넉히 칠해져 있으면 그 색, 아니면 하얀색
+  // 무지개색, 금색, 은색은 한 가지 색이 아니라 무늬다. 색은 stickers.js에 있다.
+  function makePattern(name) {
+    const stops = Stickers.SHINY[name].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+    const between = (i, t) => stops[i].map((v, c) => v + (stops[i + 1][c] - v) * t);
+    // 이웃한 두 색이 섞인 색도 무늬의 색으로 본다. 아니면 -1, 맞으면 가까운 색의 번호.
+    const find = (color) => {
+      for (let i = 0; i + 1 < stops.length; i++) {
+        let dot = 0, long = 0;
+        for (let c = 0; c < 3; c++) {
+          const way = stops[i + 1][c] - stops[i][c];
+          dot += (color[c] - stops[i][c]) * way;
+          long += way * way;
+        }
+        const t = Math.min(1, Math.max(0, dot / long));
+        if (between(i, t).every((v, c) => Math.abs(v - color[c]) <= 8)) return i + Math.round(t);
+      }
+      return -1;
+    };
+    const known = new Map(); // 같은 색은 한 번만 계산한다
+    const match = (color) => {
+      const key = (color[0] << 16) | (color[1] << 8) | color[2];
+      let found = known.get(key);
+      if (found === undefined) known.set(key, found = find(color));
+      return found;
+    };
+    const paint = name === 'rainbow'
+      ? (x, y) => stops[Math.min(6, Math.floor(y * 7))] // 가로줄 일곱 개
+      : (x, y) => {
+        const t = ((x + y) % 1) * (stops.length - 1);
+        return between(Math.floor(t), t % 1);
+      };
+    // 엉덩이 선의 색을 정할 때 쓰는 색. 무지개는 엉덩이가 놓이는 남색.
+    const color = name === 'rainbow' ? stops[5] : [0, 1, 2].map((c) => Math.round(stops.reduce((sum, s) => sum + s[c], 0) / stops.length));
+    return { name, match, paint, color, size: stops.length };
+  }
+
+  // 칠한 곳의 절반이 넘게 그 무늬면 무늬를 돌려준다.
+  function findPattern(counts, painted) {
+    for (const name of ['rainbow', 'gold', 'silver']) {
+      const pattern = makePattern(name);
+      const each = new Array(pattern.size).fill(0);
+      let sum = 0, most = 0;
+      for (const [key, n] of counts) {
+        const found = pattern.match([key >> 16, (key >> 8) & 255, key & 255]);
+        if (found < 0) continue;
+        each[found] += n;
+        sum += n;
+        most = Math.max(most, n);
+      }
+      if (sum < painted * 0.5) continue;
+      // 무지개는 일곱 색이 다 있어야 하고, 금색과 은색은 한 색으로만 칠한 것이 아니어야 한다.
+      if (name === 'rainbow' ? each.every((n) => n >= painted * 0.02) : most < sum * 0.4) return pattern;
+    }
+    return null;
+  }
+
+  // 안쪽이 넉넉히 칠해져 있으면 그 색이나 무늬, 아니면 하얀색
   function bodyColor(body, outline, ink, rgb) {
     const inner = new Map(), edge = new Map();
     let innerSize = 0, empty = 0;
@@ -181,11 +237,21 @@
       const counts = outline[i] ? edge : inner;
       counts.set(key, (counts.get(key) || 0) + 1);
     }
+    // 바깥 선이 없으면 가장자리의 무늬가 선으로 잡힐 수 있으므로 함께 센다.
+    const all = new Map(inner);
+    for (const [key, n] of edge) all.set(key, (all.get(key) || 0) + n);
+    const paintedAll = body.count - empty;
+    const paintedInner = innerSize - empty;
+    const pattern = (paintedInner >= innerSize * 0.3 && findPattern(inner, paintedInner))
+      || (paintedAll >= body.count * 0.6 && findPattern(all, paintedAll));
+    if (pattern) return { color: pattern.color, pattern };
+
     if (innerSize < body.count / 4) {
-      return empty > body.count * 0.2 ? WHITE : mostCommon(edge).color; // 거의 한 색으로 칠한 그림
+      return { color: empty > body.count * 0.2 ? WHITE : mostCommon(edge).color }; // 거의 한 색으로 칠한 그림
     }
+    // 한 색이 넉넉하거나, 여러 색이라도 절반쯤 칠했으면 가장 많은 색
     const top = mostCommon(inner);
-    return top.count >= innerSize * 0.3 ? top.color : WHITE;
+    return { color: top.count >= innerSize * 0.3 || paintedInner >= innerSize * 0.5 ? top.color : WHITE };
   }
 
   // 다리 두 개를 찾는다. 몸의 아래 테두리를 왼쪽부터 따라가면 발에서 내려가고 다리 사이에서 올라간다.
@@ -327,13 +393,22 @@
     if (!closed) return { data: new Uint8ClampedArray(data), closed, body: WHITE, butt: middle };
 
     const outline = findOutline(body, ink, rgb, W, Math.ceil(64 * unit), gap);
-    const color = bodyColor(body, outline, ink, rgb);
+    const { color, pattern } = bodyColor(body, outline, ink, rgb);
+    if (pattern) { // 무늬로 칠한 곳은 바깥 선이 아니다
+      for (let i = 0; i < W * H; i++) if (outline[i] && pattern.match(rgb(i)) >= 0) outline[i] = 0;
+    }
+    const fill = (i) => {
+      if (!pattern) return color;
+      const x = ((i % W) - body.left) / body.width, y = (((i / W) | 0) - body.top) / body.height;
+      return pattern.paint(x, y);
+    };
     const result = new Uint8ClampedArray(data);
     for (let i = 0; i < W * H; i++) {
       if (!body.inside[i] || (i % W) < pad || (i % W) >= pad + width || i < pad * W || i >= (pad + height) * W) continue;
       const s = source(i) * 4;
       const a = outline[i] ? data[s + 3] / 255 : 0;
-      for (let c = 0; c < 3; c++) result[s + c] = Math.round(data[s + c] * a + color[c] * (1 - a));
+      const under = fill(i);
+      for (let c = 0; c < 3; c++) result[s + c] = Math.round(data[s + c] * a + under[c] * (1 - a));
       result[s + 3] = 255;
     }
     const isLine = (i) => outline[i] && rgb(i).some((v, c) => Math.abs(v - color[c]) > 30);

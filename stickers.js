@@ -103,5 +103,5 @@
     }
   }
 
-  globalThis.Stickers = { LIST, ink, css, paint, lanes, paintRainbow };
+  globalThis.Stickers = { LIST, SHINY, ink, css, paint, lanes, paintRainbow };
 })();

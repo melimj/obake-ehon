@@ -45,7 +45,7 @@ button:focus-visible { outline: 4px solid var(--accent); outline-offset: 2px; }
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template: minmax(0, 1fr) / 148px minmax(0, 1fr) 124px;
+  grid-template: minmax(0, 1fr) / 200px minmax(0, 1fr) 124px;
   gap: 14px;
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
     max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
@@ -57,12 +57,12 @@ button:focus-visible { outline: 4px solid var(--accent); outline-offset: 2px; }
   justify-content: center;
   gap: 16px;
 }
-#colors { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+#colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 #sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 
 .color, .eraser, .size { height: 60px; }
 .color { border: 3px solid #b9b0d6; }
-.eraser { font-size: 17px; }
+.eraser { grid-column: span 2; font-size: 17px; }
 .size { display: grid; place-items: center; background: #cfc6e8; }
 .size span { border-radius: 50%; background: var(--ink); }
 .color[aria-pressed="true"], .eraser[aria-pressed="true"], .size[aria-pressed="true"] {
@@ -99,7 +99,8 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 @media (orientation: portrait) {
   #draw-screen { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); }
   .paper-area { order: -1; }
-  #colors { grid-template-columns: repeat(6, 1fr); }
+  #colors { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .eraser { grid-column: auto; }
   .actions { flex-direction: row; }
   .actions button { flex: 1; }
   #done { margin: 0; min-height: 76px; flex: 1.5; }
